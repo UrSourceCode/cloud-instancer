@@ -17,7 +17,49 @@ class SmokeTests(unittest.TestCase):
         self.smoke = Smoke("sample", "ap-southeast-1")
         self.smoke.work = Path(self.enterContext(tempfile.TemporaryDirectory())) / self.smoke.name
         self.smoke.tf = Mock()
-        self.enterContext(patch("builtins.print"))
+        self.display = self.enterContext(patch("builtins.print"))
+
+    def test_slow_install_streams_to_log_and_reports_without_restarting(self):
+        del self.smoke.tf
+        self.smoke.work.mkdir()
+        with patch("subprocess.Popen") as popen, patch("time.monotonic", side_effect=[1, 16]):
+            child = popen.return_value.__enter__.return_value
+
+            def wait(timeout):
+                self.assertEqual(timeout, 15)
+                log = popen.call_args.kwargs["stdout"]
+                self.assertIs(log, popen.call_args.kwargs["stderr"])
+                if child.wait.call_count == 1:
+                    log.write(b"installing provider")
+                    log.flush()
+                    raise subprocess.TimeoutExpired("terraform", timeout)
+                self.assertEqual((self.smoke.work / "terraform.log").read_bytes(), b"installing provider")
+                return 0
+
+            child.wait.side_effect = wait
+            self.smoke.tf("init", "-lockfile=readonly")
+            popen.assert_called_once()
+        messages = [call.args[0] for call in self.display.call_args_list]
+        self.assertIn("installing the AWS provider", messages[0])
+        self.assertIn("still running after 15s", messages[1])
+        self.assertNotIn("installing provider", "".join(messages))
+
+    def test_machine_readable_output_stays_private(self):
+        del self.smoke.tf
+        self.smoke.work.mkdir()
+        with patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, stdout=b"private")):
+            self.assertEqual(self.smoke.tf("output", "-json"), b"private")
+        self.assertEqual((self.smoke.work / "terraform.log").read_bytes(), b"")
+        self.display.assert_not_called()
+
+    def test_closed_stdout_does_not_prevent_destroy(self):
+        del self.smoke.tf
+        self.smoke.work.mkdir()
+        self.display.side_effect = BrokenPipeError
+        with patch("subprocess.Popen") as popen:
+            popen.return_value.__enter__.return_value.wait.return_value = 0
+            self.smoke.tf("destroy", "-auto-approve")
+            self.assertEqual(popen.call_args.args[0][:2], ["terraform", "destroy"])
 
     def prepare(self):
         self.smoke.aws = Mock(side_effect=[

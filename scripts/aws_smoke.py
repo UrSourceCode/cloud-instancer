@@ -13,6 +13,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def progress(message):
+    try:
+        print(message, flush=True)
+    except OSError:
+        # A closed terminal must not prevent the destroy command from running.
+        pass
+
+
 class Smoke:
     def __init__(self, profile, region):
         self.env = {
@@ -40,14 +48,28 @@ class Smoke:
         return json.loads(result.stdout)
 
     def tf(self, *args):
+        cmd = ["terraform", *args, "-no-color"]
         with (self.work / "terraform.log").open("ab") as log:
-            result = subprocess.run(["terraform", *args, "-no-color"], cwd=self.work, env=self.env,
-                                    stdout=subprocess.PIPE, stderr=log)
-            if args[0] != "output":
-                log.write(result.stdout)
-            if result.returncode:
+            if args[0] == "output":
+                result = subprocess.run(cmd, cwd=self.work, env=self.env, stdout=subprocess.PIPE, stderr=log)
+                if result.returncode:
+                    raise RuntimeError("Terraform output failed")
+                return result.stdout
+            stage = f"Terraform {args[0]}"
+            if args[0] == "init":
+                stage += " (installing the AWS provider)"
+            progress(f"{stage} started. Private log in {self.work / 'terraform.log'}")
+            started = time.monotonic()
+            with subprocess.Popen(cmd, cwd=self.work, env=self.env, stdout=log, stderr=log) as process:
+                while True:
+                    try:
+                        code = process.wait(timeout=15)
+                        break
+                    except subprocess.TimeoutExpired:
+                        progress(f"{stage} still running after {int(time.monotonic() - started)}s.")
+            if code:
                 raise RuntimeError(f"Terraform {args[0]} failed")
-            return result.stdout
+            progress(f"{stage} completed.")
 
     def validate(self):
         outputs = json.loads(self.tf("output", "-json"))
@@ -64,9 +86,12 @@ class Smoke:
         while True:
             statuses = self.aws("ec2", "describe-instance-status", "--instance-ids",
                                 instance)["InstanceStatuses"]
-            if statuses and all(statuses[0][key]["Status"] == "ok"
-                                for key in ("InstanceStatus", "SystemStatus")):
+            status = statuses[0] if statuses else {}
+            instance_health = status.get("InstanceStatus", {}).get("Status", "pending")
+            system_health = status.get("SystemStatus", {}).get("Status", "pending")
+            if instance_health == system_health == "ok":
                 break
+            progress(f"Waiting for EC2 health checks (instance {instance_health}, system {system_health}).")
             if time.monotonic() >= deadline:
                 raise RuntimeError("EC2 did not pass both health checks in time")
             time.sleep(10)
@@ -82,7 +107,7 @@ class Smoke:
                 or item["IamInstanceProfile"]["Arn"] != profile or actual["Arn"] != profile
                 or [role["RoleName"] for role in actual["Roles"]] != [self.name]):
             raise RuntimeError("EC2 settings or attached IAM role did not match")
-        print("EC2 health, private address, IMDSv2 and IAM profile verified.", flush=True)
+        progress("EC2 health, private address, IMDSv2 and IAM profile verified.")
 
     def absent(self):
         selector = "Name=tag:CloudInstancerSmoke,Values=" + self.name
@@ -109,14 +134,16 @@ class Smoke:
 
     def cleanup(self):
         self.tf("destroy", "-auto-approve", "-lock-timeout=30s")
+        progress("Checking AWS for remaining resources.")
         deadline = time.monotonic() + 120
         while not self.absent():
             if time.monotonic() >= deadline:
                 raise RuntimeError("AWS still reports resources for this test")
             time.sleep(5)
-        print("Destroy completed and AWS cleanup verified.", flush=True)
+        progress("Destroy completed and AWS cleanup verified.")
 
     def run(self):
+        progress(f"Checking AWS identity, default subnets and AMI in {self.env['AWS_REGION']}.")
         account = self.aws("sts", "get-caller-identity")["Account"]
         subnets = self.aws("ec2", "describe-subnets", "--filters",
                            "Name=default-for-az,Values=true", "Name=state,Values=available")["Subnets"]
@@ -133,9 +160,10 @@ class Smoke:
         (self.work / "run.auto.tfvars.json").write_text(json.dumps(variables))
         self.tf("init", "-lockfile=readonly")
         self.tf("validate")
+        progress("Checking that the test name is unused in EC2 and IAM.")
         if not self.absent():
             raise RuntimeError("The test identifier is already in use")
-        print(f"Validating one t3.nano in {self.env['AWS_REGION']} under {self.name}.", flush=True)
+        progress(f"Validating one t3.nano in {self.env['AWS_REGION']} under {self.name}.")
         try:
             self.tf("apply", "-auto-approve", "-lock-timeout=30s")
             self.validate()
