@@ -1,0 +1,52 @@
+name: Bug report
+description: Report a reproducible failure in the service, an adapter, a module or the documentation.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security issues follow SECURITY.md and use a private channel.
+        Remove real flags, credentials, signed URLs, team IDs, account IDs, Terraform state and raw logs.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Lifecycle or cleanup
+        - CTFd
+        - rCTF
+        - AWS
+        - Alibaba Cloud
+        - Kubernetes
+        - Documentation or tooling
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Version and environment
+      description: Include the tag or commit, OS and relevant Python, Terraform, provider and platform versions.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Prefer the offline demo or a small synthetic configuration.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual behavior
+      description: Include the last observed lifecycle state and whether any resources remain.
+    validations:
+      required: true
+  - type: checkboxes
+    id: redaction
+    attributes:
+      label: Public report
+      options:
+        - label: I removed sensitive details and used synthetic examples.
+          required: true

@@ -1,0 +1,31 @@
+name: Feature or documentation proposal
+description: Suggest a change to the project, integrations or guides.
+title: "[Proposal] "
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic examples only. Follow SECURITY.md for sensitive concerns.
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: Describe the organizer, author or player workflow and where it falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should change?
+      description: Include a small example and the expected result.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and operations
+      description: Describe the effect on existing events, state, cleanup and costs where relevant.
+  - type: textarea
+    id: verification
+    attributes:
+      label: How could we test this safely?
+      description: Suggest an offline check or a staging scenario.
