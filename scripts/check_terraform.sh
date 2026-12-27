@@ -15,6 +15,14 @@ check_root() {
   cp "$root"/*.tf "$work/"
   if [[ "$root" != examples/starter/terraform ]]; then
     cp "$root/.terraform.lock.hcl" "$work/"
+    # A read-only init can verify the archive with zh hashes but cannot add
+    # the h1 hash needed to validate the extracted provider on the worker.
+    if ! grep -q '"h1:' "$work/.terraform.lock.hcl"; then
+      printf 'Missing package hash in %s. Review the generated lock changes below.\n' "$root"
+      terraform -chdir="$work" providers lock -platform=linux_amd64
+      diff -u "$root/.terraform.lock.hcl" "$work/.terraform.lock.hcl" || true
+      return 1
+    fi
   fi
   if [[ -n "$backend" ]]; then
     cp "$root/$backend.tf.template" "$work/backend.tf"
