@@ -36,7 +36,7 @@ The [repository tests](tests/test_repository.py) checked release metadata in a t
 - The local runner exercised Terraform apply, setup, readiness, renewal, destroy and cleanup through the rCTF HTTP adapter. Tests also cover duplicate starts, ownership, expired flags, retries, restart recovery, missing state and leftover resources.
 - The CTFd plugin was loaded into Flask with simulated CTFd models and session helpers. JavaScript tests used a simulated DOM. A full CTFd installation and browser session remain untested.
 - The [rCTF harness](tests/rctf_provider.mjs) ran the v2.1.6 provider, flag generator and schemas from commit `364dc3b` with synthetic requests and an intercepted transport. It exercised two named provider configurations. Local Zod was 4.6.7, while the upstream lockfile pins 4.4.3. Repeat with locked dependencies and a running rCTF admin and player session in staging.
-- The local suite now includes ten additional tests for the [IAM and EC2 check](docs/aws.md#optional-live-iam-and-ec2-check), bringing the total to 109 Python tests. They cover progress reporting, failure before apply, partial provisioning, teardown and independent cleanup checks.
+- The local suite now includes thirteen additional tests for the [IAM and EC2 check](docs/aws.md#optional-live-iam-and-ec2-check), bringing the total to 112 Python tests. They cover local provider mirrors, progress reporting, failure before apply, partial provisioning, teardown and independent cleanup checks.
 
 ## Hosted checks and cloud validation
 

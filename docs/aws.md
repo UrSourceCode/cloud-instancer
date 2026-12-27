@@ -50,6 +50,15 @@ Each run uses a fresh `ci-smoke-<id>` name and a local state directory under `ru
 
 Terraform downloads the pinned provider during initialization. This can take several minutes before any infrastructure is created. The script prints the stage and private log path, reports every 15 seconds while Terraform runs and shows EC2 health as it waits. A progress message means the command is still running. It cannot measure download speed. To follow Terraform output, use `tail -f` on the printed log path in a second terminal. Keep this log private and avoid starting a second run.
 
+If initialization reports `no space left on device`, check free space on the project and temporary filesystems with `df -h . /tmp`. The download archive and unpacked provider may coexist. You can reuse a trusted, unpacked provider mirror to avoid downloading another copy. Supply the directory containing `registry.terraform.io/`. Terraform checks the existing lock file. Keep the mirror available through teardown.
+
+```sh
+python3 scripts/aws_smoke.py --live --profile default --region ap-southeast-1 \
+  --plugin-dir "$HOME/path/to/provider-mirror"
+```
+
+An initialization failure occurs before this script runs apply. If a run has started applying, let it finish cleanup before retrying. The script saves successful health and cleanup messages separately in `checks.log` in the private run directory when writable. A cleanup message alone does not establish that health checks passed.
+
 **Cleanup is confirmed only when the script prints `Destroy completed and AWS cleanup verified.`** The script checks for nonterminated instances, disks, interfaces, security groups and both IAM objects. User data requests shutdown after 15 minutes with [termination on shutdown](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Using_ChangingInstanceInitiatedShutdownBehavior.html). This depends on guest startup and cannot remove IAM objects or the security group.
 
 If interrupted, preserve the private state, variable file and log in the printed run directory. Check that the original process has stopped and that the profile still points to the same account. Replace the example run name with the exact one printed at launch. Review the destroy plan before confirming.

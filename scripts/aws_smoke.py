@@ -22,7 +22,7 @@ def progress(message):
 
 
 class Smoke:
-    def __init__(self, profile, region):
+    def __init__(self, profile, region, plugin_dir=None):
         self.env = {
             "PATH": os.environ["PATH"], "HOME": str(Path.home()), "AWS_PROFILE": profile,
             "AWS_REGION": region, "AWS_DEFAULT_REGION": region, "AWS_PAGER": "",
@@ -32,8 +32,17 @@ class Smoke:
         }
         self.name = "ci-smoke-" + secrets.token_hex(8)
         self.work = ROOT / "runtime" / self.name
+        self.plugin_dir = Path(plugin_dir).expanduser().resolve() if plugin_dir else None
         self.interfaces = set()
         self.volumes = set()
+
+    def verified(self, message):
+        progress(message)
+        try:
+            with (self.work / "checks.log").open("a", encoding="utf-8") as checks:
+                checks.write(message + "\n")
+        except OSError:
+            progress("Could not save the check result. Keep the terminal output for verification.")
 
     def aws(self, *args, missing_iam=False):
         result = subprocess.run(["aws", *args, "--output", "json", "--cli-connect-timeout", "5",
@@ -68,6 +77,9 @@ class Smoke:
                     except subprocess.TimeoutExpired:
                         progress(f"{stage} still running after {int(time.monotonic() - started)}s.")
             if code:
+                if b"no space left on device" in (self.work / "terraform.log").read_bytes().lower():
+                    raise RuntimeError(f"{stage} failed due to insufficient disk space. "
+                                       "For installation, use --plugin-dir with an unpacked provider mirror")
                 raise RuntimeError(f"Terraform {args[0]} failed")
             progress(f"{stage} completed.")
 
@@ -107,7 +119,7 @@ class Smoke:
                 or item["IamInstanceProfile"]["Arn"] != profile or actual["Arn"] != profile
                 or [role["RoleName"] for role in actual["Roles"]] != [self.name]):
             raise RuntimeError("EC2 settings or attached IAM role did not match")
-        progress("EC2 health, private address, IMDSv2 and IAM profile verified.")
+        self.verified("EC2 health, private address, IMDSv2 and IAM profile verified.")
 
     def absent(self):
         selector = "Name=tag:CloudInstancerSmoke,Values=" + self.name
@@ -140,9 +152,15 @@ class Smoke:
             if time.monotonic() >= deadline:
                 raise RuntimeError("AWS still reports resources for this test")
             time.sleep(5)
-        progress("Destroy completed and AWS cleanup verified.")
+        self.verified("Destroy completed and AWS cleanup verified.")
 
     def run(self):
+        init_args = ["init", "-lockfile=readonly"]
+        if self.plugin_dir:
+            if not self.plugin_dir.is_dir():
+                raise RuntimeError("Terraform plugin directory does not exist")
+            init_args.append(f"-plugin-dir={self.plugin_dir}")
+            progress("Using a local provider directory with the pinned Terraform lock file.")
         progress(f"Checking AWS identity, default subnets and AMI in {self.env['AWS_REGION']}.")
         account = self.aws("sts", "get-caller-identity")["Account"]
         subnets = self.aws("ec2", "describe-subnets", "--filters",
@@ -158,7 +176,7 @@ class Smoke:
         for filename in ("main.tf", ".terraform.lock.hcl"):
             shutil.copyfile(ROOT / "terraform/aws/smoke" / filename, self.work / filename)
         (self.work / "run.auto.tfvars.json").write_text(json.dumps(variables))
-        self.tf("init", "-lockfile=readonly")
+        self.tf(*init_args)
         self.tf("validate")
         progress("Checking that the test name is unused in EC2 and IAM.")
         if not self.absent():
@@ -176,9 +194,10 @@ if __name__ == "__main__":
     parser.add_argument("--live", required=True, action="store_true", help="allow billable AWS resources")
     parser.add_argument("--region", required=True)
     parser.add_argument("--profile", default="default")
+    parser.add_argument("--plugin-dir", type=Path, help="trusted local Terraform provider mirror root")
     args = parser.parse_args()
     os.umask(0o077)
-    smoke = Smoke(args.profile, args.region)
+    smoke = Smoke(args.profile, args.region, args.plugin_dir)
     try:
         smoke.run()
     except (OSError, RuntimeError, subprocess.SubprocessError, ValueError, LookupError) as error:

@@ -61,6 +61,34 @@ class SmokeTests(unittest.TestCase):
             self.smoke.tf("destroy", "-auto-approve")
             self.assertEqual(popen.call_args.args[0][:2], ["terraform", "destroy"])
 
+    def test_mirror_only_changes_init_and_retains_lock_and_cleanup(self):
+        self.prepare()
+        self.smoke.plugin_dir = self.smoke.work.parent
+        self.smoke.validate = Mock()
+        self.smoke.run()
+        calls = self.smoke.tf.call_args_list
+        self.assertEqual(calls[0].args, ("init", "-lockfile=readonly", f"-plugin-dir={self.smoke.plugin_dir}"))
+        self.assertFalse(any("plugin-dir" in str(call) for call in calls[1:]))
+        self.assertEqual((self.smoke.work / "checks.log").read_text(),
+                         "Destroy completed and AWS cleanup verified.\n")
+
+    def test_missing_mirror_stops_before_aws(self):
+        self.smoke.plugin_dir = self.smoke.work / "missing"
+        self.smoke.aws = Mock()
+        with self.assertRaisesRegex(RuntimeError, "directory does not exist"):
+            self.smoke.run()
+        self.smoke.aws.assert_not_called()
+        self.smoke.tf.assert_not_called()
+
+    def test_no_space_failure_explains_local_mirror_option(self):
+        del self.smoke.tf
+        self.smoke.work.mkdir()
+        (self.smoke.work / "terraform.log").write_text("write provider: no space left on device")
+        with patch("subprocess.Popen") as popen:
+            popen.return_value.__enter__.return_value.wait.return_value = 1
+            with self.assertRaisesRegex(RuntimeError, "insufficient disk space.*--plugin-dir"):
+                self.smoke.tf("init")
+
     def prepare(self):
         self.smoke.aws = Mock(side_effect=[
             {"Account": "123456789012"},
