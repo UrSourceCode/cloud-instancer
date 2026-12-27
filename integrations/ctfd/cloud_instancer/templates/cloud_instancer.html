@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+  <main class="mx-auto my-5" style="max-width: 42rem" id="instance"
+        data-nonce="{{ nonce }}" data-url="{{ url_for('cloud_instancer.controls', challenge_id=challenge.id) }}">
+    <a href="{{ url_for('challenges.listing') }}">← Challenges</a>
+    <h1 class="mt-4">{{ challenge.name }}</h1>
+    <p>Your team shares this instance. Stopping it ends access for everyone on the team.</p>
+    <div class="card p-4 my-3">
+      <p role="status" id="state">Checking instance…</p>
+      <p id="clock" class="h3"></p>
+      <p id="instructions"></p>
+      <div id="endpoints"></div>
+      <div class="my-2">
+        <button id="start" hidden class="btn btn-primary">Start</button>
+        <button id="renew" hidden class="btn btn-outline-primary">Extend</button>
+        <button id="credentials" hidden class="btn btn-outline-primary">Show private details</button>
+        <button id="stop" hidden class="btn btn-outline-danger">Stop</button>
+      </div>
+      <div id="private" class="text-break"></div>
+      <p role="alert" id="error" class="text-danger"></p>
+    </div>
+    <p>Submit your flag on the challenge page before the instance expires.</p>
+  </main>
+</div>
+<script defer src="{{ url_for('cloud_instancer.static', filename='controls.js') }}"></script>
+{% endblock %}
