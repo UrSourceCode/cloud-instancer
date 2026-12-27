@@ -1,0 +1,25 @@
+# Illustrative values only. Replace before use.
+version: 1
+id: mirror
+lifetime:
+  ttl_seconds: 600
+  max_seconds: 1800
+  startup_seconds: 300
+  extendable: true
+endpoints:
+- name: web
+  kind: https
+  output: public_web
+targets:
+  alibaba:
+    module: mirror
+    revision: v1
+    inputs:
+      kubeconfig: /etc/instancer/alibaba.conf
+      context: event-alibaba
+      cluster_uid: 00000000-0000-0000-0000-000000000000
+      image: registry.example.invalid/mirror@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      domain: play.example.invalid
+      ingress_class: shared
+      ingress_namespace: gateway
+instructions: Open the HTTPS address and reverse the text to recover your flag.

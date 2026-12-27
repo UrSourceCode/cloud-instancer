@@ -1,0 +1,30 @@
+# Illustrative values only. Replace before use.
+version: 1
+event: workshop
+max_active: 2
+profiles:
+  sandbox:
+    cloud: aws
+    account: '123456789012'
+    region: ap-southeast-1
+    credentials_ref: instancer-sandbox
+    state:
+      backend: s3
+      bucket: example-instancer-sandbox-state
+      use_lockfile: true
+platforms:
+  ctfd:
+    auth_ref: demo-ctfd
+    bindings:
+      '42':
+        challenge: mirror
+        profile: sandbox
+        flag_mode: generated
+  rctf:
+    auth_ref: demo-rctf
+    bindings:
+      mirror:
+        challenge: mirror
+        profile: sandbox
+        flag_mode: supplied
+        flag_selection: flags/dynamic
