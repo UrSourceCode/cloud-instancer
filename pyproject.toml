@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ctf-instancer"
+version = "0.1.0.dev0"
+description = "Terraform-based CTF challenge environments for CTFd and rCTF on AWS and Alibaba Cloud"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["PyYAML>=6,<7"]
+
+[project.optional-dependencies]
+ctfd = ["Flask>=3,<4", "gunicorn>=22"]
+rctf = ["Flask>=3,<4", "gunicorn>=22"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
