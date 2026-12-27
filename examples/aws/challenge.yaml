@@ -1,0 +1,19 @@
+version: 1
+id: sum
+lifetime:
+  ttl_seconds: 600
+  max_seconds: 1800
+  startup_seconds: 300
+  extendable: true
+endpoints:
+  - name: web
+    kind: https
+    output: public_web
+targets:
+  aws:
+    module: sum
+    revision: v1.0.0
+    inputs:
+      greeting: Welcome
+      role_arn: arn:aws:iam::123456789012:role/instancer-sum
+      log_group: /instancer/instancer-sum
