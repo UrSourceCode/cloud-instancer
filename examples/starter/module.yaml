@@ -1,0 +1,8 @@
+cloud: local
+inputs:
+  greeting: string
+dns_suffix: .example.invalid
+ownership:
+  terraform_data: input.value.generation
+delivery: file
+credentials: [username, access_code]

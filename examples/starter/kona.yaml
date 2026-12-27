@@ -1,0 +1,7 @@
+# Challenge fragment only. See docs/rctf.md for the rCTF admin API format.
+flags:
+  rctf:
+    provider: flags/dynamic
+    config:
+      base: "rctf{welcome_to_the_cloud}"
+      mode: tail

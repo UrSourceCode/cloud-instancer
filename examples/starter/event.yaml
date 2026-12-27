@@ -1,0 +1,24 @@
+version: 1
+event: practice
+max_active: 4
+profiles:
+  offline:
+    cloud: local
+    state:
+      backend: local
+platforms:
+  ctfd:
+    auth_ref: practice-ctfd
+    bindings:
+      "42":
+        challenge: starter
+        profile: offline
+        flag_mode: generated
+  rctf:
+    auth_ref: practice-rctf
+    bindings:
+      starter-web:
+        challenge: starter
+        profile: offline
+        flag_mode: supplied
+        flag_selection: flags/dynamic
