@@ -1,0 +1,120 @@
+name: CI
+
+"on":
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Optional proposed tag for read-only release checks
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}-${{ inputs.release_tag || 'check' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CHECKPOINT_DISABLE: "1"
+  TF_IN_AUTOMATION: "1"
+  TF_INPUT: "0"
+  AWS_EC2_METADATA_DISABLED: "true"
+
+jobs:
+  quality:
+    name: Repository checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Check Python, shell hooks and documentation
+        run: |
+          python -m pip install ruff==0.11.12
+          ruff check --select E9,F src tests scripts examples integrations terraform
+          for hook in examples/starter/hooks/*.sh; do
+            sh -n "$hook"
+          done
+          python scripts/check_docs.py
+      - name: Lint workflow definitions
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          "$(go env GOPATH)/bin/actionlint"
+      - name: Check a proposed release without creating a tag
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          python scripts/check_release.py "$RELEASE_TAG"
+
+  tests:
+    name: Python ${{ matrix.python }} and platform tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.13.5"
+          terraform_wrapper: false
+      - name: Install the package with both adapters
+        run: |
+          python -m pip install '.[ctfd,rctf]'
+          python -m pip check
+      - name: Check out the upstream rCTF provider
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: otter-sec/rctf
+          ref: 364dc3bc223884e1c9c483bf81c5909333bb2738 # v2.1.6
+          path: upstream-rctf
+          persist-credentials: false
+      - name: Install the provider schema dependency
+        run: npm install --prefix "$RUNNER_TEMP/rctf" --ignore-scripts --no-audit --no-fund --no-package-lock zod@4.4.3
+      - name: Exercise the installed package, local Terraform and platform contracts
+        env:
+          RCTF_SOURCE: ${{ github.workspace }}/upstream-rctf
+          NODE_PATH: ${{ runner.temp }}/rctf/node_modules
+        run: |
+          python -m instancer
+          python examples/starter/demo.py
+          python -W error -m unittest discover -s tests -v
+          node tests/ctfd_controls.mjs
+
+  terraform:
+    name: Terraform validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.13.5"
+          terraform_wrapper: false
+      - name: Check formatting, validate roots and run mock provider tests
+        run: bash scripts/check_terraform.sh
