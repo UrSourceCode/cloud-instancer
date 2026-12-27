@@ -4,7 +4,7 @@ A Terraform-based CTF instancer for CTFd and rCTF. Give each team a temporary en
 
 [Quickstart](#try-it-locally) · [Challenge author guide](docs/challenge-authoring.md) · [Operator runbook](docs/operations.md) · [Contributing](CONTRIBUTING.md)
 
-**Pre-release.** The local Terraform lifecycle and rCTF v2.1.6 provider round trip have passed. CTFd and cloud tests use simulated dependencies. Live validation remains open. See [project progress](PROGRESS.md) for evidence and limitations.
+**Pre-release.** The local Terraform lifecycle, rCTF v2.1.6 provider round trip and a [live AWS IAM and EC2 check](PROGRESS.md#live-aws-check) passed. End-to-end staging with CTFd, rCTF and the cloud challenge examples remains open.
 
 ## Try it locally
 

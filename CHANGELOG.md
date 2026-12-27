@@ -15,6 +15,6 @@ Changes are grouped by release. This project is in development and has no publis
 
 ### Known limitations
 
-- Live platform and cloud validation is pending. See [project progress](PROGRESS.md).
+- The [live IAM and EC2 check](PROGRESS.md#live-aws-check) passed. The CTF platforms and cloud challenges still need end-to-end staging.
 - Each runtime uses one service process and one driver. Keep the complete private runtime for recovery.
 - The rCTF provider lacks generation IDs for stop and renew and has no private credential channel. The OSS parcel example requires CTFd.

@@ -42,7 +42,15 @@ The [repository tests](tests/test_repository.py) checked release metadata in a t
 
 [GitHub Actions](https://github.com/UrSourceCode/cloud-instancer/actions/workflows/ci.yml) passed the repository checks, Python 3.11 and 3.12 platform tests, and Terraform validation of the AWS, Alibaba Cloud and shared Kubernetes examples. The hosted rCTF harness uses Zod 4.4.3. Terraform tests use mock cloud providers. No cloud credentials are required for these checks.
 
-The first live IAM and EC2 attempt stopped at the STS identity check before provisioning. Live health checks and removal of the instance and profile remain unverified. The [AWS guide](docs/aws.md#optional-live-iam-and-ec2-check) explains how to repeat the check and recover an interrupted run.
+### Live AWS check
+
+On 2026-12-27 the [standalone IAM and EC2 check](docs/aws.md#optional-live-iam-and-ec2-check) passed in `ap-southeast-1` using Terraform 1.16.6 and AWS provider 6.71.0 on Linux AMD64.
+
+- Terraform created one `t3.nano`, an isolated security group, an IAM role and its instance profile. The instance had no public IPv4 address, required IMDSv2 and used an encrypted root volume configured for deletion on termination.
+- EC2 reported both instance and system health checks as healthy. The attached profile and role matched the run.
+- Terraform destroyed all four resources and the final state contained no resources. Independent AWS queries confirmed no nonterminated test instance, remaining volume, network interface, security group, instance profile or role.
+
+This run exercised AWS provisioning and cleanup. It did not exercise the Lambda challenge, S3 state, Kubernetes, team leases or a live competition platform. Actual charges were not measured.
 
 ## Deployment decisions to review
 
