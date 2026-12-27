@@ -1,0 +1,15 @@
+version: 1
+id: parcel
+instructions: Download your private parcel using the temporary link. Sort the numbered lines and join their characters in order.
+lifetime:
+  ttl_seconds: 600
+  max_seconds: 600
+  startup_seconds: 300
+  extendable: false
+endpoints: []
+targets:
+  alibaba:
+    module: parcel
+    revision: v1
+    inputs:
+      puzzle_bucket: example-instancer-puzzles
