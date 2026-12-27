@@ -2,7 +2,7 @@
 
 **Unreleased**
 
-The local project supports two platform adapters and two cloud drivers. Organizers can reuse one challenge module across CTFd and rCTF when its connection details fit both platforms. The default demo runs offline. No live event or cloud deployment has been certified.
+The project supports two platform adapters and two cloud drivers. Organizers can reuse one challenge module across CTFd and rCTF when its connection details fit both platforms. The default demo runs offline. No live event or cloud deployment has been certified.
 
 ## What we carried forward
 
@@ -36,7 +36,13 @@ The [repository tests](tests/test_repository.py) checked release metadata in a t
 - The local runner exercised Terraform apply, setup, readiness, renewal, destroy and cleanup through the rCTF HTTP adapter. Tests also cover duplicate starts, ownership, expired flags, retries, restart recovery, missing state and leftover resources.
 - The CTFd plugin was loaded into Flask with simulated CTFd models and session helpers. JavaScript tests used a simulated DOM. A full CTFd installation and browser session remain untested.
 - The [rCTF harness](tests/rctf_provider.mjs) ran the v2.1.6 provider, flag generator and schemas from commit `364dc3b` with synthetic requests and an intercepted transport. It exercised two named provider configurations. Local Zod was 4.6.7, while the upstream lockfile pins 4.4.3. Repeat with locked dependencies and a running rCTF admin and player session in staging.
-- AWS, Alibaba Cloud, EKS and ACK calls were simulated. Terraform formatting passed. The sandbox blocked cloud provider plugin sockets and lacked the Kubernetes provider binary, so cloud provider validation remains open. No cloud resources were created.
+- The local suite now includes seven additional tests for the [IAM and EC2 check](docs/aws.md#optional-live-iam-and-ec2-check), bringing the total to 106 Python tests. They cover failure before apply, partial provisioning, teardown and independent cleanup checks.
+
+## Hosted checks and cloud validation
+
+[GitHub Actions](https://github.com/UrSourceCode/cloud-instancer/actions/workflows/ci.yml) passed the repository checks, Python 3.11 and 3.12 platform tests, and Terraform validation of the AWS, Alibaba Cloud and shared Kubernetes examples. The hosted rCTF harness uses Zod 4.4.3. Terraform tests use mock cloud providers. No cloud credentials are required for these checks.
+
+The first live IAM and EC2 attempt stopped at the STS identity check before provisioning. Live health checks and removal of the instance and profile remain unverified. The [AWS guide](docs/aws.md#optional-live-iam-and-ec2-check) explains how to repeat the check and recover an interrupted run.
 
 ## Deployment decisions to review
 

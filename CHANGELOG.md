@@ -11,6 +11,7 @@ Changes are grouped by release. This project is in development and has no publis
 - AWS and Alibaba Cloud examples for Lambda, OSS and shared Kubernetes on EKS and ACK.
 - A CTFd team plugin with instance controls and flag verification, plus an rCTF v2.1.6 adapter for platform-supplied flags.
 - A local Terraform starter, integration guides, an operator runbook and pull request checks.
+- An opt-in [IAM and EC2 check](docs/aws.md#optional-live-iam-and-ec2-check) with automatic teardown and an independent AWS inventory check.
 
 ### Known limitations
 
