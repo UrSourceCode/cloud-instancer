@@ -35,6 +35,30 @@ terraform -chdir=terraform/aws/sum test
 
 The [Terraform test](../terraform/aws/sum/tests/puzzle.tftest.hcl) declares a mock AWS provider. It checks naming and endpoint output. It cannot establish that the worker has AWS permissions.
 
+## Optional live IAM and EC2 check
+
+Use the [standalone Terraform root](../terraform/aws/smoke/main.tf) to check a sandbox account before configuring an event. This check incurs AWS charges. It exercises instance creation, profile attachment, health and removal. The Lambda challenge, scoring, team leases and remote state still need a separate staging trial.
+
+Use a named AWS CLI v2 profile, Terraform and a region with an available default subnet and support for `t3.nano`. The operator needs STS identity lookup, access to the [Amazon Linux 2023 public AMI parameter](https://docs.aws.amazon.com/linux/al2023/ug/ec2.html), EC2 lifecycle and inspection permissions, and permission to create, tag, pass, inspect and remove the test role and instance profile. Confirm the intended sandbox account before running the [script](../scripts/aws_smoke.py).
+
+```sh
+aws sts get-caller-identity --profile default --region ap-southeast-1
+python3 scripts/aws_smoke.py --live --profile default --region ap-southeast-1
+```
+
+Each run uses a fresh `ci-smoke-<id>` name and a local state directory under `runtime/`. It requests one Amazon Linux instance with standard CPU credits, no public IPv4 address, a security group with no inbound or outbound rules, IMDSv2, an encrypted root volume and an [EC2 role](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html) with no permission policies. Allow up to seven minutes for both EC2 health checks. The script checks the instance settings and attached role, then attempts destroy even after a failed apply or health check.
+
+**Cleanup is confirmed only when the script prints `Destroy completed and AWS cleanup verified.`** The script checks for nonterminated instances, disks, interfaces, security groups and both IAM objects. User data requests shutdown after 15 minutes with [termination on shutdown](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Using_ChangingInstanceInitiatedShutdownBehavior.html). This depends on guest startup and cannot remove IAM objects or the security group.
+
+If interrupted, preserve the private state, variable file and log in the printed run directory. Check that the original process has stopped and that the profile still points to the same account. Replace the example run name with the exact one printed at launch. Review the destroy plan before confirming.
+
+```sh
+WORK=runtime/ci-smoke-0123456789abcdef
+AWS_PROFILE=default terraform -chdir="$WORK" destroy
+```
+
+Check AWS for the `CloudInstancerSmoke` tag using that run name, the named role and profile, and any attached disk and network interface IDs recorded in state. A second run uses a different name and cannot clean up the first. Keep state and logs private. CI runs only [mock plans](../terraform/aws/smoke/tests/instance.tftest.hcl) and [offline control flow tests](../tests/test_aws_smoke.py).
+
 ## Operator setup for a later live trial
 
 1. Use Linux, the AWS CLI v2 and Terraform on the worker’s trusted PATH. Configure a dedicated named AWS profile backed by short-lived credentials. The worker passes `credentials_ref` as `AWS_PROFILE` and sets the target region. It drops inherited access keys, Terraform CLI arguments and custom endpoint environment variables. The worker needs access to the provider registry during initialization. Do not store credentials in YAML.
