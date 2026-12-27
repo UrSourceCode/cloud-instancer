@@ -1,0 +1,24 @@
+# Illustrative challenge fragment for OtterSec rCTF v2.1.6.
+# The service entry satisfies the Docker provider's config schema.
+# Instancer ignores it. This image is deliberately unusable.
+flags:
+  - provider: flags/dynamic
+    config:
+      base: "rctf{demo_only}"
+      mode: tail
+instancerConfig:
+  instancer: cloud-demo
+  challengeIntegrationId: hello-web
+  timeoutMilliseconds: 600000
+  extendable: true
+  config:
+    services:
+      web:
+        image: example.invalid/placeholder:v1
+  expose:
+    - kind: https
+      hostPrefix: hello-web
+      containerName: web
+      containerPort: 443
+      shouldDisplay: true
+      title: Hello

@@ -1,0 +1,9 @@
+# Merge into private rCTF configuration. Replace both values before use.
+instancers:
+  cloud-demo:
+    name: instancers/docker
+    options:
+      apiUrl: https://instancer.internal.example
+      authToken: REPLACE_WITH_DEDICATED_TOKEN
+# Keep the existing default when adding cloud-demo alongside another provider.
+defaultInstancer: cloud-demo
