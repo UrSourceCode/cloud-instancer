@@ -15,8 +15,8 @@ from .executor import Resources, Uncertain
 class KubernetesChallenge:
     hooks = {"setup"}
     digests = {
-        "aws": "43342598b97673ceb604cb903e4d33f53ded386f5c9f7ac157c0bac305ef7f1a",
-        "alibaba": "6b7d5a84b69cf2cce1cb99ced573cdc244fc0d9361e19a7af1104733c7473779",
+        "aws": "4f4c8891ae2f16284a96b2928435164c23fe6278cdbd3fe9c2839b7a1b38d134",
+        "alibaba": "095260465b8afec58ce4dee3f08b5795d75bf4a334e0712d4a0b9f8189ed8233",
     }
     resources = {"kubernetes_namespace_v1", "kubernetes_network_policy_v1",
                  "kubernetes_resource_quota_v1", "kubernetes_deployment_v1",
