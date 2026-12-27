@@ -1,0 +1,37 @@
+# Design example only. All names and references are fictitious.
+version: 1
+event: demo
+max_active: 20
+profiles:
+  aws-demo:
+    cloud: aws
+    region: ap-southeast-1
+    credentials_ref: demo-aws-worker
+    state:
+      backend: s3
+      bucket: example-demo-aws-state
+      use_lockfile: true
+  alibaba-demo:
+    cloud: alibaba
+    region: ap-southeast-1
+    credentials_ref: demo-alibaba-worker
+    state:
+      backend: oss
+      bucket: example-demo-alibaba-state
+      tablestore_endpoint: https://locks.example.invalid
+      tablestore_table: demo_locks
+platforms:
+  ctfd:
+    auth_ref: demo-ctfd-service
+    bindings:
+      "42":
+        challenge: hello
+        profile: aws-demo
+        flag_mode: generated
+  rctf:
+    auth_ref: demo-rctf-service
+    bindings:
+      hello-web:
+        challenge: hello
+        profile: alibaba-demo
+        flag_mode: supplied
